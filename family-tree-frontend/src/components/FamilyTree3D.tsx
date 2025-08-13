@@ -34,35 +34,57 @@ const FamilyTree3D: React.FC<FamilyTree3DProps> = ({ members, onMemberSelect }) 
 
     const trees = rootMembers.map(root => buildTree(root));
     
-    const calculatePositions = (nodes: TreeNode[], startX: number = 0, y: number = 0, spacing: number = 4) => {
-      let currentX = startX;
+    const calculatePositions = (nodes: TreeNode[], centerX: number = 0, centerY: number = 0) => {
+      if (nodes.length === 0) return;
       
-      nodes.forEach((node) => {
-        node.position = [currentX, y, 0];
+      nodes.forEach((node, index) => {
+        const angle = (index / nodes.length) * Math.PI * 2;
+        const canopyRadius = Math.max(3, nodes.length * 1.2);
+        const canopyHeight = 3.5;
+        
+        const radiusVariation = canopyRadius * (0.4 + Math.random() * 0.6);
+        const heightVariation = canopyHeight + (Math.random() - 0.5) * 2;
+        
+        node.position = [
+          centerX + Math.cos(angle) * radiusVariation,
+          centerY + heightVariation,
+          Math.sin(angle) * radiusVariation
+        ];
         
         if (node.children.length > 0) {
-          const totalWidth = Math.max(3, node.children.length * 2);
-          const childSpacing = totalWidth / Math.max(1, node.children.length - 1 || 1);
-          const childStartX = currentX - totalWidth / 2;
-          
-          const branchVariation = 0.3;
-          
-          node.children.forEach((child, childIndex) => {
-            const baseX = childStartX + childIndex * childSpacing;
-            const variation = (Math.random() - 0.5) * branchVariation;
-            child.position = [baseX + variation, y - 2.5, (Math.random() - 0.5) * 0.5];
-            
-            if (child.children.length > 0) {
-              calculatePositions([child], child.position[0], child.position[1], childSpacing * 0.8);
-            }
-          });
+          positionChildrenInCanopy(node, node.position, 0, canopyRadius);
         }
-        
-        currentX += spacing;
       });
     };
 
-    calculatePositions(trees, -(trees.length - 1) * 2, 4, 5);
+    const positionChildrenInCanopy = (parentNode: TreeNode, parentPos: [number, number, number], depth: number, maxRadius: number) => {
+      const children = parentNode.children;
+      if (children.length === 0) return;
+      
+      const canopyRadius = Math.max(1.5, maxRadius - depth * 0.3);
+      const heightVariation = 2.5;
+      
+      children.forEach((child, index) => {
+        const baseAngle = (index / children.length) * Math.PI * 2;
+        const angleVariation = (Math.random() - 0.5) * Math.PI * 0.8;
+        const angle = baseAngle + angleVariation;
+        
+        const radiusVariation = canopyRadius * (0.3 + Math.random() * 0.7);
+        const heightOffset = (Math.random() - 0.5) * heightVariation;
+        
+        child.position = [
+          Math.cos(angle) * radiusVariation,
+          Math.max(2.5, parentPos[1] + heightOffset),
+          Math.sin(angle) * radiusVariation
+        ];
+        
+        if (child.children.length > 0) {
+          positionChildrenInCanopy(child, child.position, depth + 1, canopyRadius);
+        }
+      });
+    };
+
+    calculatePositions(trees, 0, 0);
     return trees;
   }, [members]);
 
@@ -269,54 +291,99 @@ const FamilyTree3D: React.FC<FamilyTree3DProps> = ({ members, onMemberSelect }) 
 
   return (
     <group ref={treeRef}>
-      {/* Enhanced tree trunk with more realistic appearance */}
-      <mesh position={[0, -0.5, 0]}>
-        <cylinderGeometry args={[0.4, 0.6, 3]} />
+      {/* Enhanced tree trunk with realistic bark texture and taper */}
+      <mesh position={[0, 0, 0]}>
+        <cylinderGeometry args={[0.3, 0.8, 6, 12]} />
         <meshStandardMaterial 
-          color="#4A5D23" 
-          roughness={0.9}
-          metalness={0.1}
+          color="#654321" 
+          roughness={0.95}
+          metalness={0.05}
         />
       </mesh>
 
-      {/* Tree roots */}
-      {[...Array(6)].map((_, i) => {
-        const angle = (i / 6) * Math.PI * 2;
-        const x = Math.cos(angle) * 0.8;
-        const z = Math.sin(angle) * 0.8;
+      {/* Main trunk branches extending upward */}
+      {[...Array(4)].map((_, i) => {
+        const angle = (i / 4) * Math.PI * 2 + Math.PI / 4;
+        const x = Math.cos(angle) * 0.4;
+        const z = Math.sin(angle) * 0.4;
+        const height = 2 + Math.random() * 0.5;
         return (
-          <mesh key={`root-${i}`} position={[x, -2.2, z]} rotation={[0, angle, Math.PI / 6]}>
-            <cylinderGeometry args={[0.1, 0.2, 1]} />
-            <meshStandardMaterial color="#3D4A1A" />
+          <mesh key={`trunk-branch-${i}`} position={[x, 2.5 + height/2, z]} rotation={[Math.random() * 0.2 - 0.1, angle, Math.random() * 0.3 - 0.15]}>
+            <cylinderGeometry args={[0.08, 0.2, height, 8]} />
+            <meshStandardMaterial color="#5D4E37" roughness={0.9} />
           </mesh>
         );
       })}
 
-      {/* Ground with grass texture */}
-      <mesh position={[0, -3, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[25, 25]} />
-        <meshStandardMaterial color="#4A7C59" />
-      </mesh>
-
-      {/* Main tree branches - enhanced with better thickness variation */}
-      {allNodes.map((node) => {
-        if (node.children.length === 0) return null;
-        const branchThickness = Math.max(0.05, 0.15 - node.level * 0.03);
-        return node.children.map((child) => (
-          <TreeBranch
-            key={`${node.member.id}-${child.member.id}`}
-            from={node.position}
-            to={child.position}
-            thickness={branchThickness}
-          />
-        ));
+      {/* Tree roots - more realistic and varied */}
+      {[...Array(8)].map((_, i) => {
+        const angle = (i / 8) * Math.PI * 2;
+        const x = Math.cos(angle) * (1.2 + Math.random() * 0.5);
+        const z = Math.sin(angle) * (1.2 + Math.random() * 0.5);
+        const rootLength = 1.5 + Math.random() * 0.8;
+        return (
+          <mesh key={`root-${i}`} position={[x, -2.5 + rootLength/2, z]} rotation={[0, angle, Math.PI / 3 + Math.random() * 0.3]}>
+            <cylinderGeometry args={[0.05, 0.25, rootLength, 6]} />
+            <meshStandardMaterial color="#3D2914" roughness={0.95} />
+          </mesh>
+        );
       })}
 
-      {/* Spouse connections */}
+      {/* Ground with more natural grass appearance */}
+      <mesh position={[0, -3.5, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[30, 30]} />
+        <meshStandardMaterial color="#2D5016" roughness={0.9} />
+      </mesh>
+
+      {/* Secondary ground layer for depth */}
+      <mesh position={[0, -3.45, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[25, 25]} />
+        <meshStandardMaterial color="#4A7C59" roughness={0.8} transparent opacity={0.8} />
+      </mesh>
+
+      {/* Enhanced main tree branches with natural curves */}
+      {allNodes.map((node) => {
+        if (node.children.length === 0) return null;
+        const branchThickness = Math.max(0.04, 0.18 - node.level * 0.04);
+        return node.children.map((child) => {
+          const midPoint: [number, number, number] = [
+            (node.position[0] + child.position[0]) / 2 + (Math.random() - 0.5) * 0.3,
+            (node.position[1] + child.position[1]) / 2 + 0.2,
+            (node.position[2] + child.position[2]) / 2 + (Math.random() - 0.5) * 0.3
+          ];
+          
+          return (
+            <group key={`branch-group-${node.member.id}-${child.member.id}`}>
+              <TreeBranch
+                from={node.position}
+                to={midPoint}
+                thickness={branchThickness}
+              />
+              <TreeBranch
+                from={midPoint}
+                to={child.position}
+                thickness={branchThickness * 0.7}
+              />
+            </group>
+          );
+        });
+      })}
+
+      {/* Connect root nodes to trunk */}
+      {treeStructure.map((rootNode) => (
+        <TreeBranch
+          key={`trunk-connection-${rootNode.member.id}`}
+          from={[0, 2.8, 0]}
+          to={rootNode.position}
+          thickness={0.25}
+        />
+      ))}
+
+      {/* Spouse connections with enhanced visibility */}
       {allNodes.map((node) => {
         if (!node.member.spouse) return null;
         const spouseNode = allNodes.find(n => n.member.id === node.member.spouseId);
-        if (!spouseNode || spouseNode.member.id < node.member.id) return null; // Avoid duplicate connections
+        if (!spouseNode || spouseNode.member.id < node.member.id) return null;
         
         return (
           <SpouseConnection
@@ -355,17 +422,64 @@ const FamilyTree3D: React.FC<FamilyTree3DProps> = ({ members, onMemberSelect }) 
         />
       ))}
 
-      {/* Ambient elements for realism */}
-      {/* Small flowers around the base */}
-      {[...Array(12)].map((_, i) => {
-        const angle = (i / 12) * Math.PI * 2;
-        const radius = 2 + Math.random() * 2;
+      {/* Enhanced ambient elements for realism */}
+      {/* Small flowers and mushrooms around the base */}
+      {[...Array(16)].map((_, i) => {
+        const angle = (i / 16) * Math.PI * 2;
+        const radius = 3 + Math.random() * 3;
         const x = Math.cos(angle) * radius;
         const z = Math.sin(angle) * radius;
+        const isFlower = i % 3 !== 0;
+        
+        if (isFlower) {
+          return (
+            <group key={`flower-${i}`} position={[x, -3.2, z]}>
+              {/* Flower petals */}
+              {[...Array(5)].map((_, petalIndex) => {
+                const petalAngle = (petalIndex / 5) * Math.PI * 2;
+                const petalX = Math.cos(petalAngle) * 0.08;
+                const petalZ = Math.sin(petalAngle) * 0.08;
+                return (
+                  <mesh key={`petal-${petalIndex}`} position={[petalX, 0.02, petalZ]}>
+                    <sphereGeometry args={[0.03, 6, 4]} />
+                    <meshStandardMaterial color={['#FF69B4', '#FFD700', '#FF4500', '#9370DB', '#FF1493'][i % 5]} />
+                  </mesh>
+                );
+              })}
+              {/* Flower center */}
+              <mesh position={[0, 0.02, 0]}>
+                <sphereGeometry args={[0.02, 6, 4]} />
+                <meshStandardMaterial color="#FFD700" />
+              </mesh>
+            </group>
+          );
+        } else {
+          return (
+            <group key={`mushroom-${i}`} position={[x, -3.3, z]}>
+              <mesh position={[0, 0.05, 0]}>
+                <cylinderGeometry args={[0.02, 0.02, 0.1]} />
+                <meshStandardMaterial color="#F5DEB3" />
+              </mesh>
+              <mesh position={[0, 0.12, 0]}>
+                <sphereGeometry args={[0.06, 8, 6]} />
+                <meshStandardMaterial color="#8B4513" />
+              </mesh>
+            </group>
+          );
+        }
+      })}
+
+      {/* Grass patches for more natural ground */}
+      {[...Array(20)].map((_, i) => {
+        const x = (Math.random() - 0.5) * 20;
+        const z = (Math.random() - 0.5) * 20;
+        const distance = Math.sqrt(x * x + z * z);
+        if (distance < 2) return null; // Don't place too close to trunk
+        
         return (
-          <mesh key={`flower-${i}`} position={[x, -2.8, z]}>
-            <sphereGeometry args={[0.05, 6, 4]} />
-            <meshStandardMaterial color={['#FF69B4', '#FFD700', '#FF4500', '#9370DB'][i % 4]} />
+          <mesh key={`grass-${i}`} position={[x, -3.4, z]} rotation={[0, Math.random() * Math.PI * 2, 0]}>
+            <coneGeometry args={[0.1, 0.2, 3]} />
+            <meshStandardMaterial color="#228B22" />
           </mesh>
         );
       })}
