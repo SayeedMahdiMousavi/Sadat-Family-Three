@@ -1,9 +1,8 @@
-import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import LoginPage from './pages/LoginPage';
 import DashboardPage from './pages/DashboardPage';
-import SimpleFamilyTreePage from './pages/SimpleFamilyTreePage';
+import FamilyTreePage from './pages/FamilyTreePage';
 import { Toaster } from './components/ui/toaster';
 
 function AppContent() {
@@ -18,7 +17,7 @@ function AppContent() {
       <Routes>
         <Route path="/login" element={!user ? <LoginPage /> : <Navigate to="/" />} />
         <Route path="/dashboard" element={user?.role === 'ADMIN' ? <DashboardPage /> : <Navigate to="/" />} />
-        <Route path="/tree" element={<SimpleFamilyTreePage />} />
+        <Route path="/tree" element={<FamilyTreePage />} />
         <Route path="/" element={
           <div className="flex items-center justify-center min-h-screen">
             <div className="text-center">
