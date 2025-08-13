@@ -394,6 +394,66 @@ const FamilyTree3D: React.FC<FamilyTree3DProps> = ({ members, onMemberSelect }) 
         );
       })}
 
+      {/* Dense decorative foliage throughout canopy for realistic appearance */}
+      {useMemo(() => {
+        const decorativeLeaves = [];
+        const canopyRadius = 5;
+        const canopyHeight = 6;
+        const leafCount = 120; // Dense foliage like reference image
+        
+        for (let i = 0; i < leafCount; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const radius = Math.random() * canopyRadius;
+          const height = 2 + Math.random() * canopyHeight;
+          
+          const clusterAngle = Math.floor(Math.random() * 8) * (Math.PI / 4);
+          const clusterRadius = radius * (0.7 + Math.random() * 0.6);
+          
+          const position: [number, number, number] = [
+            Math.cos(angle + clusterAngle * 0.3) * clusterRadius,
+            height,
+            Math.sin(angle + clusterAngle * 0.3) * clusterRadius
+          ];
+          
+          const leafColors = ['#22C55E', '#16A34A', '#15803D', '#166534', '#14532D'];
+          const color = leafColors[Math.floor(Math.random() * leafColors.length)];
+          const scale = 0.15 + Math.random() * 0.25;
+          
+          decorativeLeaves.push(
+            <mesh
+              key={`decorative-leaf-${i}`}
+              position={position}
+              rotation={[Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI]}
+              scale={[scale, scale, scale]}
+            >
+              <meshStandardMaterial color={color} roughness={0.4} metalness={0.1} />
+              <extrudeGeometry
+                args={[
+                  (() => {
+                    const shape = new THREE.Shape();
+                    shape.moveTo(0, 0.5);
+                    shape.quadraticCurveTo(0.3, 0.3, 0.4, 0);
+                    shape.quadraticCurveTo(0.3, -0.3, 0, -0.5);
+                    shape.quadraticCurveTo(-0.3, -0.3, -0.4, 0);
+                    shape.quadraticCurveTo(-0.3, 0.3, 0, 0.5);
+                    return shape;
+                  })(),
+                  {
+                    depth: 0.02,
+                    bevelEnabled: true,
+                    bevelSegments: 1,
+                    steps: 1,
+                    bevelSize: 0.01,
+                    bevelThickness: 0.01
+                  }
+                ]}
+              />
+            </mesh>
+          );
+        }
+        return decorativeLeaves;
+      }, [])}
+
       {/* Living members (vibrant green leaves on tree) */}
       {livingNodes.map((node) => (
         <MemberLeaf
