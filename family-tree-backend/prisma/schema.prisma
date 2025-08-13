@@ -1,0 +1,43 @@
+generator client {
+  provider = "prisma-client-py"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  firstName String
+  lastName  String
+  role      String   @default("VIEWER")
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("users")
+}
+
+model Member {
+  id          String    @id @default(cuid())
+  firstName   String
+  lastName    String
+  lifeStatus  String    @default("ALIVE")
+  dateOfBirth DateTime?
+  dateOfDeath DateTime?
+  gender      String?
+  parentId    String?
+  spouseId    String?   @unique
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  parent   Member?  @relation("ParentChild", fields: [parentId], references: [id])
+  children Member[] @relation("ParentChild")
+  spouse   Member?  @relation("Spouse", fields: [spouseId], references: [id])
+  spouseOf Member?  @relation("Spouse")
+
+  @@map("members")
+}
